@@ -11,6 +11,7 @@ const chatSchema = z.object({
    conversationId: z.uuid(),
 });
 
+//Public interface
 export const chatController = {
    async semdMessage(req: Request, res: Response) {
       const parseResult = chatSchema.safeParse(req.body);
