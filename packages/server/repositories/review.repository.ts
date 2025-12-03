@@ -1,13 +1,14 @@
+import dayjs from 'dayjs';
 import { PrismaClient } from '../generated/prisma/client';
 import type { Review } from '../generated/prisma/client';
 
-export const reviewRepository = {
-   async getReviews(productID: number, limit?: number): Promise<Review[]> {
-      const prisma = new PrismaClient();
+const prisma = new PrismaClient();
 
+export const reviewRepository = {
+   async getReviews(productId: number, limit?: number): Promise<Review[]> {
       const reviews = await prisma.review
          .findMany({
-            where: { productId: productID },
+            where: { productId },
             orderBy: { createdAt: 'desc' },
             take: limit,
          })
@@ -15,5 +16,21 @@ export const reviewRepository = {
             prisma.$disconnect();
          });
       return Promise.resolve(reviews);
+   },
+
+   storeReviewSummary(productId: number, summary: string) {
+      const now = new Date();
+      const expiresAt = dayjs().add(7, 'days').toDate();
+      const data = {
+         content: summary,
+         expiresAt,
+         generatedAt: now,
+         productId,
+      };
+      return prisma.summary.upsert({
+         where: { productId },
+         create: data,
+         update: data,
+      });
    },
 };
