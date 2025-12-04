@@ -13,16 +13,21 @@ export const reviewController = {
          return;
       }
 
-      const reviews = await reviewService
-         .getReviews(productId)
-         .then((reviews) => {
-            res.json(reviews);
-         })
-         .catch((error) => {
-            res.status(500).json({ error: 'Internal Server Error (500)' });
+      const product = await productRepository.getProductById(productId);
+      if (!product) {
+         res.status(404).json({
+            error: 'ProductId not found in database (404)',
          });
+         return;
+      }
 
-      return reviews;
+      const reviews = await reviewRepository.getReviews(productId);
+      const summary = await reviewRepository.getReviewSummary(productId);
+
+      res.json({
+         summary,
+         reviews,
+      });
    },
 
    async summarizeReviews(req: Request, res: Response) {
