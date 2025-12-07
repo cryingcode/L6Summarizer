@@ -1,5 +1,5 @@
 import axios from 'axios';
-import React, { useState } from 'react';
+import React, { use, useState } from 'react';
 import Skeleton from 'react-loading-skeleton';
 import StarRating from './StarRating';
 
@@ -23,14 +23,21 @@ type GetReviewsResponse = {
 const ReviewList = ({ ProductId }: Props) => {
    const [reviewData, setReviewData] = useState<GetReviewsResponse>();
    const [isLoading, setIsLoading] = useState(false);
+   const [error, setError] = useState('');
 
    const fetchReviews = async () => {
-      setIsLoading(true);
-      const { data } = await axios.get<GetReviewsResponse>(
-         `/api/products/${ProductId}/reviews`
-      );
-      setReviewData(data);
-      setIsLoading(false);
+      try {
+         setIsLoading(true);
+         const { data } = await axios.get<GetReviewsResponse>(
+            `/api/products/${ProductId}/reviews`
+         );
+         setReviewData(data);
+      } catch (error) {
+         console.error('Error fetching review list:', error);
+         setError('Failed to fetch and load review list.');
+      } finally {
+         setIsLoading(false);
+      }
    };
 
    React.useEffect(() => {
@@ -49,6 +56,10 @@ const ReviewList = ({ ProductId }: Props) => {
             ))}
          </div>
       );
+   }
+
+   if (error) {
+      return <p className="text-red-500">{error}</p>;
    }
 
    return (
