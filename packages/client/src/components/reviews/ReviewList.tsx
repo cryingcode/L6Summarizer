@@ -29,20 +29,11 @@ type SummarizeResponse = {
 };
 
 const ReviewList = ({ ProductId }: Props) => {
-   const {
-      mutate: handleSummarize,
-      isPending: isSummaryLoading,
-      isError: isSummaryError,
-      data: summarizeResponse,
-   } = useMutation<SummarizeResponse>({
+   const summaryMutation = useMutation<SummarizeResponse>({
       mutationFn: async () => summarizeReviews(),
    });
 
-   const {
-      data: reviewData,
-      isLoading,
-      error,
-   } = useQuery<GetReviewsResponse>({
+   const reviewsQuery = useQuery<GetReviewsResponse>({
       queryKey: ['reviews', ProductId],
       queryFn: () => fetchReviews(),
    });
@@ -61,7 +52,7 @@ const ReviewList = ({ ProductId }: Props) => {
       return data;
    };
 
-   if (isLoading) {
+   if (reviewsQuery.isLoading) {
       return (
          <div className="flex flex-col gap-5">
             {[1, 2, 3].map((i) => (
@@ -71,19 +62,20 @@ const ReviewList = ({ ProductId }: Props) => {
       );
    }
 
-   if (error) {
+   if (reviewsQuery.isError) {
       return (
          <p className="text-red-500">
-            Could not fetch review list. {error.message}
+            Could not fetch review list. Please try again later.
          </p>
       );
    }
 
-   if (!reviewData || reviewData.reviews.length === 0) {
+   if (!reviewsQuery.data || reviewsQuery.data.reviews.length === 0) {
       return null;
    }
 
-   const currentSummary = summarizeResponse?.summary || reviewData.summary;
+   const currentSummary =
+      summaryMutation.data?.summary || reviewsQuery.data.summary;
 
    return (
       <div>
@@ -93,18 +85,18 @@ const ReviewList = ({ ProductId }: Props) => {
             ) : (
                <div>
                   <Button
-                     onClick={() => handleSummarize()}
+                     onClick={() => summaryMutation.mutate()}
                      className="cursor-pointer"
-                     disabled={isSummaryLoading}
+                     disabled={summaryMutation.isPending}
                   >
                      <HiSparkles /> Summarize
                   </Button>
-                  {isSummaryLoading && (
+                  {summaryMutation.isPending && (
                      <div className="py-3">
                         <ReviewSkeleton />
                      </div>
                   )}
-                  {isSummaryError && (
+                  {summaryMutation.isError && (
                      <p className="text-red-500 mt-2">
                         Error summarizing reviews, please try again.
                      </p>
@@ -113,7 +105,7 @@ const ReviewList = ({ ProductId }: Props) => {
             )}
          </div>
          <div className="flex flex-col gap-5">
-            {reviewData?.reviews.map((review) => (
+            {reviewsQuery.data?.reviews.map((review) => (
                <div key={review.id}>
                   <div className="font-semibold">{review.author}</div>
                   <div>
