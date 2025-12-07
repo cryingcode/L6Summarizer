@@ -4,6 +4,7 @@ import StarRating from './StarRating';
 import { HiSparkles } from 'react-icons/hi2';
 import { QueryClient, useQuery } from '@tanstack/react-query';
 import { Button } from '../ui/button';
+import { useState } from 'react';
 
 type Props = {
    ProductId: number;
@@ -22,7 +23,13 @@ type GetReviewsResponse = {
    reviews: Review[];
 };
 
+type SummarizeResponse = {
+   summary: string;
+};
+
 const ReviewList = ({ ProductId }: Props) => {
+   const [summary, setSummary] = useState('');
+
    const {
       data: reviewData,
       isLoading,
@@ -31,6 +38,13 @@ const ReviewList = ({ ProductId }: Props) => {
       queryKey: ['reviews', ProductId],
       queryFn: () => fetchReviews(),
    });
+
+   const handleSummarize = async () => {
+      const { data } = await axios.post<SummarizeResponse>(
+         `/api/products/${ProductId}/reviews/summarize`
+      );
+      setSummary(data.summary);
+   };
 
    const fetchReviews = async () => {
       const { data } = await axios.get<GetReviewsResponse>(
@@ -65,13 +79,15 @@ const ReviewList = ({ ProductId }: Props) => {
       return null;
    }
 
+   const currentSummary = summary || reviewData.summary;
+
    return (
       <div>
          <div className="mb-5">
-            {reviewData?.summary ? (
-               <p>{reviewData.summary}</p>
+            {currentSummary ? (
+               <p>{currentSummary}</p>
             ) : (
-               <Button>
+               <Button onClick={handleSummarize}>
                   <HiSparkles /> Summarize
                </Button>
             )}
