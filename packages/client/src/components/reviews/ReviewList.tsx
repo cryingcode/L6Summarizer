@@ -2,7 +2,7 @@ import axios from 'axios';
 import Skeleton from 'react-loading-skeleton';
 import StarRating from './StarRating';
 import { HiSparkles } from 'react-icons/hi2';
-import { QueryClient, useQuery } from '@tanstack/react-query';
+import { QueryClient, useMutation, useQuery } from '@tanstack/react-query';
 import { Button } from '../ui/button';
 import { useState } from 'react';
 import ReviewSkeleton from './ReviewSkeleton';
@@ -29,9 +29,14 @@ type SummarizeResponse = {
 };
 
 const ReviewList = ({ ProductId }: Props) => {
-   const [summary, setSummary] = useState('');
-   const [isSummaryLoading, setIsSummaryLoading] = useState(false);
-   const [summaryError, setSummaryError] = useState('');
+   const {
+      mutate: handleSummarize,
+      isPending: isSummaryLoading,
+      isError: isSummaryError,
+      data: summarizeResponse,
+   } = useMutation<SummarizeResponse>({
+      mutationFn: async () => summarizeReviews(),
+   });
 
    const {
       data: reviewData,
@@ -42,24 +47,11 @@ const ReviewList = ({ ProductId }: Props) => {
       queryFn: () => fetchReviews(),
    });
 
-   const handleSummarize = async () => {
-      try {
-         setIsSummaryLoading(true);
-         setSummaryError('');
-
-         const { data } = await axios.post<SummarizeResponse>(
-            `/api/products/${ProductId}/reviews/summarize`
-         );
-
-         setSummary(data.summary);
-      } catch (error) {
-         console.error('Error generating reviews summary: ', error);
-         setSummaryError(
-            'Failed to generate reviews summary. Please try again.'
-         );
-      } finally {
-         setIsSummaryLoading(false);
-      }
+   const summarizeReviews = async () => {
+      const { data } = await axios.post<SummarizeResponse>(
+         `/api/products/${ProductId}/reviews/summarize`
+      );
+      return data;
    };
 
    const fetchReviews = async () => {
@@ -91,7 +83,7 @@ const ReviewList = ({ ProductId }: Props) => {
       return null;
    }
 
-   const currentSummary = summary || reviewData.summary;
+   const currentSummary = summarizeResponse?.summary || reviewData.summary;
 
    return (
       <div>
@@ -101,7 +93,7 @@ const ReviewList = ({ ProductId }: Props) => {
             ) : (
                <div>
                   <Button
-                     onClick={handleSummarize}
+                     onClick={() => handleSummarize()}
                      className="cursor-pointer"
                      disabled={isSummaryLoading}
                   >
@@ -112,8 +104,10 @@ const ReviewList = ({ ProductId }: Props) => {
                         <ReviewSkeleton />
                      </div>
                   )}
-                  {summaryError && (
-                     <p className="text-red-500 mt-2">{summaryError}</p>
+                  {isSummaryError && (
+                     <p className="text-red-500 mt-2">
+                        Error summarizing reviews, please try again.
+                     </p>
                   )}
                </div>
             )}
