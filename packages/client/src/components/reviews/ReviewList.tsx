@@ -31,6 +31,7 @@ type SummarizeResponse = {
 const ReviewList = ({ ProductId }: Props) => {
    const [summary, setSummary] = useState('');
    const [isSummaryLoading, setIsSummaryLoading] = useState(false);
+   const [summaryError, setSummaryError] = useState('');
 
    const {
       data: reviewData,
@@ -42,14 +43,23 @@ const ReviewList = ({ ProductId }: Props) => {
    });
 
    const handleSummarize = async () => {
-      setIsSummaryLoading(true);
+      try {
+         setIsSummaryLoading(true);
+         setSummaryError('');
 
-      const { data } = await axios.post<SummarizeResponse>(
-         `/api/products/${ProductId}/reviews/summarize`
-      );
+         const { data } = await axios.post<SummarizeResponse>(
+            `/api/products/${ProductId}/reviews/summarize`
+         );
 
-      setSummary(data.summary);
-      setIsSummaryLoading(false);
+         setSummary(data.summary);
+      } catch (error) {
+         console.error('Error generating reviews summary: ', error);
+         setSummaryError(
+            'Failed to generate reviews summary. Please try again.'
+         );
+      } finally {
+         setIsSummaryLoading(false);
+      }
    };
 
    const fetchReviews = async () => {
@@ -101,6 +111,9 @@ const ReviewList = ({ ProductId }: Props) => {
                      <div className="py-3">
                         <ReviewSkeleton />
                      </div>
+                  )}
+                  {summaryError && (
+                     <p className="text-red-500 mt-2">{summaryError}</p>
                   )}
                </div>
             )}
